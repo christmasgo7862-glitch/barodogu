@@ -118,6 +118,21 @@ service cloud.firestore {
         && d().done is bool;
       allow delete: if admin();
     }
+    // ── 이용 기록(logs): 회원이 언제 어떤 도구를 열고·끝내고·오류가 났는지 (넣은 자료·결과 내용은 없음) ──
+    //    회원 본인 정보(별칭)와 맞을 때만 기록 가능, 읽기·삭제는 제작자만
+    match /logs/{id} {
+      allow create: if id.matches('^[A-Za-z0-9]{20}$')
+        && d().keys().hasOnly(['uid', 'nick', 'org', 'act', 'page', 'label', 'at', 't'])
+        && d().keys().hasAll(['uid', 'nick', 'act', 'page', 'at', 't'])
+        && d().uid is string && d().uid.matches('^[A-Za-z0-9]{6,40}$') && nickOk(d().nick) && optTxt('org', 30)
+        && exists(memPath(d().uid)) && get(memPath(d().uid)).data.nick == d().nick
+        && d().act in ['visit', 'open', 'done', 'download', 'error']
+        && txt('page', 1, 120) && optTxt('label', 30)
+        && d().at is timestamp && d().at <= request.time + duration.value(10, 'm')
+        && d().at > request.time - duration.value(30, 'd')
+        && d().t == request.time;
+      allow read, delete: if admin();
+    }
     match /{document=**} {
       allow read, write: if false;
     }
