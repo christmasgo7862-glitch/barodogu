@@ -11,10 +11,11 @@ const { execFileSync } = require('child_process');
 const OWNER = 'christmasgo7862-glitch';
 const OPS = 'barodogu-ops';
 const REPOS = ['barodogu', 'baroyeobi', 'barobong-hobong-pay', 'barogeunsok', 'baro-gyoyukbi', 'time-lecturer-pay', 'gongmu-insight-lab'];
-const SA = process.env.SA, TOKEN = process.env.OPS_TOKEN;
+const SA = process.env.SA, TOKEN = String(process.env.OPS_TOKEN || '').replace(/[\s\u200b\ufeff]+/g, '');
 
 if (!SA) { console.log('::warning::FIREBASE_SERVICE_ACCOUNT 비밀값이 없어 건너뜁니다.'); process.exit(0); }
 if (!TOKEN) { console.log('::warning::OPS_TOKEN 비밀값이 아직 없어 건너뜁니다. (설치 안내 2단계)'); process.exit(0); }
+if (!/^(github_pat_|ghp_)[A-Za-z0-9_]+$/.test(TOKEN)) { console.log('::warning::OPS_TOKEN 비밀값 모양이 올바르지 않습니다(github_pat_로 시작하는 글자만 넣어야 함, 길이 ' + TOKEN.length + '자, 시작 ' + JSON.stringify(TOKEN.slice(0, 4)) + '). 토큰을 다시 복사해 비밀값을 고쳐 주세요.'); process.exit(0); }
 
 const admin = require('firebase-admin');
 const sa = JSON.parse(SA);
