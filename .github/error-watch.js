@@ -38,7 +38,7 @@ const OPEN = ['new', 'working', 'ready', 'need-info', 'approved', 'merge-failed'
 (async () => {
   const W = '/tmp/ew'; fs.mkdirSync(W, { recursive: true });
   const opsDir = path.join(W, 'ops');
-  try { clone(OPS, opsDir); } catch (e) { console.log('::warning::비공개 저장소 ' + OPS + '에 들어가지 못해 건너뜁니다. (설치 안내 1·2단계: 저장소 만들기, 토큰 권한)'); return; }
+  try { clone(OPS, opsDir); } catch (e) { const why = String((e.stderr || e.message || '')).split(TOKEN).join('***').replace(/\s+/g, ' ').slice(0, 200); console.log('::warning::비공개 저장소 ' + OPS + '에 들어가지 못해 건너뜁니다. (설치 안내 1·2단계: 저장소 만들기, 토큰 권한) 원인: ' + why); return; }
   const qDir = path.join(opsDir, 'queue'); fs.mkdirSync(qDir, { recursive: true });
   let opsChanged = false;
   const writeQ = (id, obj) => { fs.writeFileSync(path.join(qDir, id + '.json'), JSON.stringify(obj, null, 2) + '\n'); opsChanged = true; };
