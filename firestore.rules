@@ -77,6 +77,10 @@ service cloud.firestore {
     function upOnly() {
       return d().diff(resource.data).affectedKeys().hasOnly(['up']) && d().up == resource.data.get('up', 0) + 1;
     }
+    // 좋아요: 글쓴 사람에게 보내는 좋아요(1씩만 증가)
+    function likeOnly() {
+      return d().diff(resource.data).affectedKeys().hasOnly(['like']) && d().like == resource.data.get('like', 0) + 1;
+    }
     function adminEdit() {
       return admin() && d().diff(resource.data).affectedKeys().hasOnly(['reply', 'rt', 'hide'])
         && optTxt('reply', 2000) && (!('hide' in d()) || d().hide is bool)
@@ -90,7 +94,7 @@ service cloud.firestore {
         && d().keys().hasAll(['tool', 'cat', 'title', 'body', 'name', 't', 'up'])
         && txt('tool', 1, 40) && d().cat in ['오류', '개선', '질문', '기타']
         && txt('title', 2, 60) && txt('body', 5, 2000) && newPost();
-      allow update: if upOnly() || adminEdit();
+      allow update: if upOnly() || likeOnly() || adminEdit();
       allow delete: if admin();
     }
     match /requests/{id} {
@@ -100,7 +104,7 @@ service cloud.firestore {
         && d().keys().hasAll(['title', 'before', 'after', 'name', 't', 'up'])
         && txt('title', 2, 60) && txt('before', 5, 1500) && txt('after', 5, 1500)
         && optTxt('note', 300) && newPost();
-      allow update: if upOnly() || adminEdit();
+      allow update: if upOnly() || likeOnly() || adminEdit();
       allow delete: if admin();
     }
     // ── 오류 기록(errors): 각 도구가 오류·실패 문구를 자동으로 남김 ──
