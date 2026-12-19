@@ -1,12 +1,13 @@
 // 바로도구함 오류 자동 처리 — 15분마다 실행 (GitHub Actions)
 // 1) 새 오류를 묶어 「수정 요청(fixes)」으로 접수하고 비공개 저장소 barodogu-ops/queue 에 넘김 → Claude 예약 작업이 고침
 // 2) Claude가 고친 결과(ready·need-info)를 오류 기록 화면에 보이게 옮김
-// 3) 제작자가 오류 기록 화면에서 [반영 승인]을 누르면 고친 내용을 실제 도구에 반영(merge)하고 오류를 처리 완료로 바꿈
+// 3) 제작자가 오류 기록 화면에서 [반영 승인]을 누르면, 안전 점검(merge-guard.js)을 통과한 경우에만 실제 도구에 반영(merge)하고 오류를 처리 완료로 바꿈
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+const guard = require('./merge-guard.js');
 
 const OWNER = 'christmasgo7862-glitch';
 const OPS = 'barodogu-ops';
@@ -108,6 +109,14 @@ const OPEN = ['new', 'working', 'ready', 'need-info', 'approved', 'merge-failed'
     try {
       clone(repo, dir);
       git(['fetch', '--quiet', 'origin', br], dir);
+      const unsafe = guard.check(dir, 'HEAD', 'FETCH_HEAD');
+      if (unsafe) {
+        const why = '안전 점검에 걸려 반영하지 않았습니다 — ' + unsafe + ' (보안에 닿는 변경은 제작자가 직접 확인해 주세요)';
+        await d.ref.update({ status: 'merge-failed', error: why.slice(0, 300) });
+        q.status = 'merge-failed'; q.error = why.slice(0, 300); writeQ(d.id, q);
+        console.log('::warning::안전 점검 차단 ' + d.id + ' ' + unsafe);
+        continue;
+      }
       git(['merge', '--no-ff', '-m', `오류 자동 수정 반영: ${f.tool} (제작자 승인)`, 'FETCH_HEAD'], dir);
       git(['push', '--quiet', 'origin', 'HEAD'], dir);
       try { git(['push', '--quiet', 'origin', '--delete', br], dir); } catch (e) {}
